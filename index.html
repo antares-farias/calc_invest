@@ -1109,6 +1109,7 @@
                         optimized: true,
                         rateType: item.type,
                         requirement: item.requirement,
+                        complianceFlags: complianceFlags, // Save which requirements were checked
                         partOf: `optimized-${Date.now()}` // Group related investments
                     };
                     
@@ -1125,7 +1126,8 @@
                     date: date,
                     dateAdded: new Date().toISOString(),
                     lastCalculated: date,
-                    optimized: false
+                    optimized: false,
+                    complianceFlags: complianceFlags // Save which requirements were checked
                 };
                 
                 investments.push(newInvestment);
@@ -1578,6 +1580,19 @@
             $('.edit-investment-form').slideUp();
             $(`#editInvestmentForm-${index}`).slideDown();
             
+            // Restore saved compliance flags
+            const investments = loadInvestments();
+            const investment = investments[index];
+            if (investment.complianceFlags) {
+                Object.keys(investment.complianceFlags).forEach(flagId => {
+                    if (investment.complianceFlags[flagId]) {
+                        // Convert requirement-X-Y to editRequirement-X-Y for edit form
+                        const editFlagId = flagId.replace('requirement-', 'editRequirement-');
+                        $(`#${editFlagId}`).prop('checked', true);
+                    }
+                });
+            }
+            
             // Set up the optimize rates checkbox handler
             $(`#editOptimizeRates-${index}, #editCurrentAmount-${index}`).off('change keyup').on('change keyup', function() {
                 updateEditRateBreakdown(index);
@@ -1713,6 +1728,7 @@
                         requirement: item.requirement,
                         partOf: groupKey,
                         notes: notes || null,
+                        complianceFlags: complianceFlags,
                         dateModified: new Date().toISOString()
                     };
                     
@@ -1724,6 +1740,12 @@
                              .slideDown();
                 
             } else if (!optimizeRates && investment.optimized) {
+                // Collect compliance flags even when converting to single investment
+                const complianceFlags = {};
+                $(`input[id^="editRequirement-${investment.companyIndex}-"]:checked`).each(function() {
+                    complianceFlags[this.id.replace('edit', 'requirement')] = true;
+                });
+                
                 // Convert to single investment (keep current amount but use base rate)
                 investment.rateInfo = `base-${company.rate}`;
                 investment.currentAmount = currentAmount;
@@ -1733,6 +1755,7 @@
                 investment.rateType = undefined;
                 investment.requirement = undefined;
                 investment.partOf = undefined;
+                investment.complianceFlags = complianceFlags;
                 investment.lastCalculated = new Date().toISOString().split('T')[0];
                 investment.dateModified = new Date().toISOString();
                 
@@ -1741,10 +1764,17 @@
                              .slideDown();
                 
             } else {
+                // Collect compliance flags for normal update
+                const complianceFlags = {};
+                $(`input[id^="editRequirement-${investment.companyIndex}-"]:checked`).each(function() {
+                    complianceFlags[this.id.replace('edit', 'requirement')] = true;
+                });
+                
                 // Normal update without conversion
                 investment.currentAmount = currentAmount;
                 investment.date = date;
                 investment.notes = notes || null;
+                investment.complianceFlags = complianceFlags;
                 investment.lastCalculated = new Date().toISOString().split('T')[0];
                 investment.dateModified = new Date().toISOString();
                 
@@ -1822,6 +1852,7 @@
                     lastCalculated: new Date().toISOString().split('T')[0],
                     optimized: false,
                     notes: notes || null,
+                    complianceFlags: groupInvestments[0].complianceFlags || {}, // Preserve original compliance flags
                     dateModified: new Date().toISOString()
                 };
                 
@@ -1843,6 +1874,7 @@
                     investment.notes = notes || null;
                     investment.lastCalculated = new Date().toISOString().split('T')[0];
                     investment.dateModified = new Date().toISOString();
+                    // Keep existing complianceFlags - they don't change in this update
                 });
                 
                 saveInvestments(investments);

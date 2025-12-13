@@ -492,3 +492,49 @@ h1 {
     font-weight: bold;
     color: #28a745;
 }
+
+/* Requirement Compliance Styles */
+.requirement-checkbox-label {
+    display: flex;
+    align-items: center;
+    margin-top: 5px;
+    font-size: 0.9em;
+    color: #666;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 3px;
+    transition: background-color 0.2s ease;
+}
+
+.requirement-checkbox-label:hover {
+    background-color: #f8f9fa;
+}
+
+.requirement-checkbox {
+    margin-right: 8px;
+    transform: scale(1.1);
+    accent-color: #007bff;
+}
+
+.rate-breakdown-item {
+    padding: 10px 0;
+    border-bottom: 1px solid #ddd;
+}
+
+.rate-breakdown-item:last-child {
+    border-bottom: none;
+}
+
+.rate-breakdown-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+}
+
+.rate-breakdown-left {
+    flex: 1;
+}
+
+.rate-breakdown-right {
+    text-align: right;
+}

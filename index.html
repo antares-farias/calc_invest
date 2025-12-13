@@ -121,6 +121,17 @@
                             </div>
                         </div>
                         
+                        <!-- Requirements Checkboxes -->
+                        <div id="requirementsSection" style="margin-bottom: 15px; display: none;">
+                            <label style="display: block; margin-bottom: 10px; font-weight: bold;">
+                                <i class="fas fa-clipboard-check" style="margin-right: 5px; color: #28a745;"></i>
+                                Rate Requirements Compliance:
+                            </label>
+                            <div id="requirementsCheckboxes" style="background-color: #f8f9fa; padding: 10px; border-radius: 5px; border: 1px solid #dee2e6;">
+                                <!-- Checkboxes will be populated dynamically -->
+                            </div>
+                        </div>
+                        
                         <!-- Auto-Optimization Checkbox -->
                         <div style="margin-bottom: 15px;">
                             <label style="display: flex; align-items: center; font-weight: bold;">
@@ -717,11 +728,18 @@
                 const optimizeRates = $('#optimizeRates').is(':checked');
                 
                 if (companyIndex && amount && date) {
-                    addInvestment(companyIndex, amount, date, optimizeRates);
+                    // Collect compliance flags from checkboxes
+                    let complianceFlags = {};
+                    $(`input[id^="requirement-${companyIndex}-"]:checked`).each(function() {
+                        complianceFlags[this.id] = true;
+                    });
+                    
+                    addInvestment(companyIndex, amount, date, optimizeRates, complianceFlags);
                     
                     // Clear form
                     this.reset();
                     $('#rateBreakdown').hide();
+                    $('#requirementsSection').hide();
                     $('#optimizeRates').prop('checked', false);
                     
                     // Refresh displays
@@ -867,9 +885,64 @@
                 const companyIndex = $(this).val();
                 
                 if (companyIndex !== '') {
+                    updateRequirementsCheckboxes(companyIndex);
                     updateRateBreakdown();
                 } else {
                     $('#rateBreakdown').hide();
+                    $('#requirementsSection').hide();
+                }
+            });
+        }
+        
+        function updateRequirementsCheckboxes(companyIndex) {
+            const companies = loadCompanies();
+            const company = companies[companyIndex];
+            const requirementsSection = $('#requirementsSection');
+            const checkboxesContainer = $('#requirementsCheckboxes');
+            
+            // Clear existing checkboxes
+            checkboxesContainer.html('');
+            
+            if (!company.extraRates || company.extraRates.length === 0) {
+                requirementsSection.hide();
+                return;
+            }
+            
+            // Check if any extra rates have requirements
+            const ratesWithRequirements = company.extraRates.filter(rate => rate.requirement);
+            
+            if (ratesWithRequirements.length === 0) {
+                requirementsSection.hide();
+                return;
+            }
+            
+            // Show the section and populate checkboxes
+            requirementsSection.show();
+            
+            company.extraRates.forEach((rate, rateIndex) => {
+                if (rate.requirement) {
+                    const checkboxHtml = `
+                        <div style="margin-bottom: 10px; padding: 8px; background-color: white; border-radius: 3px; border: 1px solid #e9ecef;">
+                            <label style="display: flex; align-items: flex-start; cursor: pointer; font-size: 14px;">
+                                <input type="checkbox" 
+                                       id="requirement-${companyIndex}-${rateIndex}" 
+                                       class="requirement-checkbox" 
+                                       style="margin-right: 8px; margin-top: 2px; transform: scale(1.1);"
+                                       onchange="updateRateBreakdown()">
+                                <div>
+                                    <div style="font-weight: bold; color: #007bff; margin-bottom: 3px;">
+                                        ${rate.rate}% Extra Rate
+                                        ${rate.limit ? ` (Max: $${rate.limit.toLocaleString()})` : ''}
+                                    </div>
+                                    <div style="color: #6c757d;">
+                                        <i class="fas fa-star" style="color: #ffc107; margin-right: 3px;"></i>
+                                        ${rate.requirement}
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    `;
+                    checkboxesContainer.append(checkboxHtml);
                 }
             });
         }
@@ -886,7 +959,14 @@
             
             const companies = loadCompanies();
             const company = companies[companyIndex];
-            const breakdown = calculateOptimalRateDistribution(company, amount);
+            
+            // Collect compliance flags from checkboxes
+            const complianceFlags = {};
+            $(`input[id^="requirement-${companyIndex}-"]:checked`).each(function() {
+                complianceFlags[this.id] = true;
+            });
+            
+            const breakdown = calculateOptimalRateDistribution(company, amount, complianceFlags, companyIndex);
             
             let html = '';
             let totalExpectedReturn = 0;
@@ -895,17 +975,31 @@
                 const annualReturn = item.amount * item.rate / 100;
                 totalExpectedReturn += annualReturn;
                 
+                // Use originalIndex for extra rates to ensure proper checkbox mapping
+                const checkboxIndex = item.type === 'extra' ? item.originalIndex : index;
+                
                 html += `
-                    <div style="display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #ddd;">
-                        <span>
-                            <strong>${item.rate}%</strong> 
-                            ${item.type === 'base' ? '(Base Rate)' : '(Extra Rate)'}
-                            ${item.requirement ? ` - ${item.requirement}` : ''}
-                        </span>
-                        <span>
-                            <strong>$${item.amount.toLocaleString()}</strong>
-                            <small style="color: #28a745;"> (+$${annualReturn.toFixed(2)}/year)</small>
-                        </span>
+                    <div class="rate-breakdown-item">
+                        <div class="rate-breakdown-content">
+                            <div class="rate-breakdown-left">
+                                <div>
+                                    <strong>${item.rate}%</strong> 
+                                    ${item.type === 'base' ? '(Base Rate)' : '(Extra Rate)'}
+                                </div>
+                                ${item.type === 'extra' && item.requirement ? `
+                                    <label class="requirement-checkbox-label">
+                                        <input type="checkbox" id="requirement-${companyIndex}-${checkboxIndex}" 
+                                               class="requirement-checkbox" 
+                                               onchange="updateRateBreakdown()">
+                                        Comply with requirement: ${item.requirement}
+                                    </label>
+                                ` : ''}
+                            </div>
+                            <div class="rate-breakdown-right">
+                                <div><strong>$${item.amount.toLocaleString()}</strong></div>
+                                <small style="color: #28a745;">+$${annualReturn.toFixed(2)}/year</small>
+                            </div>
+                        </div>
                     </div>
                 `;
             });
@@ -921,22 +1015,26 @@
             $('#rateBreakdown').show();
         }
         
-        function calculateOptimalRateDistribution(company, totalAmount) {
+        function calculateOptimalRateDistribution(company, totalAmount, complianceFlags = {}, companyIndex = 0) {
             const rates = [];
             
             // Collect all rates
             if (company.extraRates && company.extraRates.length > 0) {
-                company.extraRates.forEach(rate => {
-                    rates.push({
-                        rate: rate.rate,
-                        limit: rate.limit,
-                        requirement: rate.requirement,
-                        type: 'extra'
-                    });
+                company.extraRates.forEach((rate, index) => {
+                    // Only include extra rates without requirements or where compliance is confirmed
+                    if (!rate.requirement || complianceFlags[`requirement-${companyIndex}-${index}`]) {
+                        rates.push({
+                            rate: rate.rate,
+                            limit: rate.limit,
+                            requirement: rate.requirement,
+                            type: 'extra',
+                            originalIndex: index
+                        });
+                    }
                 });
             }
             
-            // Add base rate (no limit)
+            // Add base rate (no limit, always available)
             rates.push({
                 rate: company.rate,
                 limit: null,
@@ -967,7 +1065,8 @@
                         rate: rate.rate,
                         amount: amountForThisRate,
                         requirement: rate.requirement,
-                        type: rate.type
+                        type: rate.type,
+                        originalIndex: rate.originalIndex
                     });
                     
                     remainingAmount -= amountForThisRate;
@@ -977,14 +1076,14 @@
             return distribution;
         }
         
-        function addInvestment(companyIndex, amount, date, optimizeRates = false) {
+        function addInvestment(companyIndex, amount, date, optimizeRates = false, complianceFlags = {}) {
             const investments = loadInvestments();
             const companies = loadCompanies();
             const company = companies[companyIndex];
             
             if (optimizeRates) {
                 // Create multiple investments for optimal rate distribution
-                const distribution = calculateOptimalRateDistribution(company, amount);
+                const distribution = calculateOptimalRateDistribution(company, amount, complianceFlags, companyIndex);
                 
                 distribution.forEach((item, index) => {
                     const newInvestment = {
@@ -1469,6 +1568,7 @@
             const investment = investments[index];
             const companies = loadCompanies();
             const company = companies[investment.companyIndex];
+            const companyIndex = investment.companyIndex;
             
             const amount = parseFloat($(`#editCurrentAmount-${index}`).val()) || 0;
             const optimizeRates = $(`#editOptimizeRates-${index}`).is(':checked');
@@ -1478,7 +1578,13 @@
                 return;
             }
             
-            const breakdown = calculateOptimalRateDistribution(company, amount);
+            // Collect compliance flags from checkboxes
+            const complianceFlags = {};
+            $(`input[id^="editRequirement-${companyIndex}-"]:checked`).each(function() {
+                complianceFlags[this.id.replace('edit', 'requirement')] = true;
+            });
+            
+            const breakdown = calculateOptimalRateDistribution(company, amount, complianceFlags, companyIndex);
             
             let html = '';
             let totalExpectedReturn = 0;
@@ -1487,17 +1593,31 @@
                 const annualReturn = item.amount * item.rate / 100;
                 totalExpectedReturn += annualReturn;
                 
+                // Use originalIndex for extra rates to ensure proper checkbox mapping
+                const checkboxIndex = item.type === 'extra' ? item.originalIndex : itemIndex;
+                
                 html += `
-                    <div style="display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #ddd;">
-                        <span>
-                            <strong>${item.rate}%</strong> 
-                            ${item.type === 'base' ? '(Base Rate)' : '(Extra Rate)'}
-                            ${item.requirement ? ` - ${item.requirement}` : ''}
-                        </span>
-                        <span>
-                            <strong>$${item.amount.toLocaleString()}</strong>
-                            <small style="color: #28a745;"> (+$${annualReturn.toFixed(2)}/year)</small>
-                        </span>
+                    <div class="rate-breakdown-item">
+                        <div class="rate-breakdown-content">
+                            <div class="rate-breakdown-left">
+                                <div>
+                                    <strong>${item.rate}%</strong> 
+                                    ${item.type === 'base' ? '(Base Rate)' : '(Extra Rate)'}
+                                </div>
+                                ${item.type === 'extra' && item.requirement ? `
+                                    <label class="requirement-checkbox-label">
+                                        <input type="checkbox" id="editRequirement-${companyIndex}-${checkboxIndex}" 
+                                               class="requirement-checkbox" 
+                                               onchange="updateEditRateBreakdown(${index})">
+                                        Comply with requirement: ${item.requirement}
+                                    </label>
+                                ` : ''}
+                            </div>
+                            <div class="rate-breakdown-right">
+                                <div><strong>$${item.amount.toLocaleString()}</strong></div>
+                                <small style="color: #28a745;">+$${annualReturn.toFixed(2)}/year</small>
+                            </div>
+                        </div>
                     </div>
                 `;
             });
@@ -1537,8 +1657,14 @@
             
             // Check if we need to convert between optimized and non-optimized
             if (optimizeRates && !investment.optimized) {
+                // Collect compliance flags for conversion to optimized investment
+                const complianceFlags = {};
+                $(`input[id^="editRequirement-${investment.companyIndex}-"]:checked`).each(function() {
+                    complianceFlags[this.id.replace('edit', 'requirement')] = true;
+                });
+                
                 // Convert to optimized investment
-                const distribution = calculateOptimalRateDistribution(company, currentAmount);
+                const distribution = calculateOptimalRateDistribution(company, currentAmount, complianceFlags, investment.companyIndex);
                 const groupKey = `optimized-${Date.now()}`;
                 
                 // Remove the original investment

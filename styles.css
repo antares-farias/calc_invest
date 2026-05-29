@@ -72,6 +72,7 @@ h1 {
     background-color: white;
     border: 1px solid #ddd;
     border-radius: 8px;
+    border-left: 5px solid var(--company-color, #007bff);
     padding: 15px;
     margin-bottom: 15px;
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
@@ -79,13 +80,13 @@ h1 {
 
 .company-card h4 {
     margin: 0 0 10px 0;
-    color: #333;
+    color: var(--company-color, #333);
 }
 
 .company-rate {
     font-size: 1.2rem;
     font-weight: bold;
-    color: #28a745;
+    color: var(--company-color, #28a745);
 }
 
 .company-description {
@@ -122,7 +123,7 @@ h1 {
     padding: 15px;
     background-color: #f8f9fa;
     border-radius: 5px;
-    border-left: 4px solid #007bff;
+    border-left: 4px solid var(--company-color, #007bff);
 }
 
 .rate-item {
@@ -525,6 +526,67 @@ h1 {
     border-bottom: none;
 }
 
+/* Backup Controls */
+.backup-panel {
+    background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%);
+    border: 1px solid #d6e4ff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.backup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+
+.backup-btn {
+    margin: 0;
+}
+
+.backup-btn-secondary {
+    background-color: #6c757d;
+}
+
+.backup-btn-secondary:hover {
+    background-color: #5a6268;
+}
+
+.backup-status {
+    display: none;
+    margin-top: 15px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.backup-status.success {
+    display: block;
+    background-color: #d4edda;
+    border: 1px solid #c3e6cb;
+    color: #155724;
+}
+
+.backup-status.error {
+    display: block;
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    color: #721c24;
+}
+
+@media (max-width: 640px) {
+    .backup-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .backup-actions .btn {
+        width: 100%;
+        margin: 0;
+    }
+}
 .rate-breakdown-content {
     display: flex;
     justify-content: space-between;
@@ -617,6 +679,291 @@ h1 {
 
 .delete-modal-btn.cancel:hover {
     background-color: #5a6268;
+}
+
+/* Edit Investment Modal Styles */
+.edit-investment-modal {
+    display: none;
+    position: fixed;
+    z-index: 1001;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    animation: fadeIn 0.3s;
+}
+
+.edit-investment-modal-content {
+    background-color: white;
+    margin: 7% auto;
+    padding: 24px;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    width: 92%;
+    max-width: 640px;
+    animation: slideIn 0.3s;
+}
+
+.edit-investment-modal-content h3 {
+    margin: 0 0 12px 0;
+    color: #1f2937;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.edit-investment-modal-company {
+    margin: 0 0 16px 0;
+    color: #495057;
+}
+
+.edit-investment-modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.edit-investment-modal-grid label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: bold;
+    color: #374151;
+}
+
+.edit-investment-modal-grid input {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+.edit-investment-modal-best-rates {
+    border: 1px solid #e5e7eb;
+    background-color: #f8fafc;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 14px;
+}
+
+.edit-investment-modal-best-rates label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: bold;
+    color: #1f2937;
+}
+
+.edit-investment-modal-best-rates small {
+    display: block;
+    color: #6b7280;
+    margin-top: 6px;
+}
+
+.edit-investment-modal-requirements {
+    border: 1px solid #dbeafe;
+    background-color: #eff6ff;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 16px;
+}
+
+.edit-investment-modal-requirements h4 {
+    margin: 0 0 10px 0;
+    color: #1d4ed8;
+}
+
+.edit-modal-checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.edit-modal-checkbox-row:hover {
+    background-color: rgba(29, 78, 216, 0.08);
+}
+
+.edit-modal-checkbox-row input {
+    margin-top: 3px;
+}
+
+.edit-investment-modal-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.sim-controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.sim-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.sim-hint-box {
+    min-height: 42px;
+    padding: 10px;
+    background-color: #f1f5f9;
+    border: 1px solid #dbeafe;
+    border-radius: 6px;
+    color: #334155;
+    font-size: 0.92rem;
+}
+
+.simulation-summary {
+    margin-top: 16px;
+}
+
+.sim-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+}
+
+.sim-summary-card {
+    background-color: white;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+    padding: 14px;
+}
+
+.sim-summary-card h5 {
+    margin: 0 0 10px 0;
+    color: #1e3a8a;
+}
+
+.sim-summary-card-highlight {
+    margin-top: 12px;
+    border-color: #86efac;
+    background-color: #f0fdf4;
+}
+
+.sim-summary-metrics {
+    display: grid;
+    gap: 5px;
+    color: #334155;
+    font-size: 0.93rem;
+}
+
+/* Scenario Tables Styles */
+.scenario-table-container {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    overflow: hidden;
+    border: 1px solid #dee2e6;
+}
+
+.scenario-header {
+    background-color: #f8f9fa;
+    padding: 15px 20px;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.scenario-header h5 {
+    margin: 0 0 10px 0;
+    color: #333;
+    font-size: 1.2rem;
+}
+
+.scenario-header p {
+    margin: 5px 0;
+    font-size: 0.9rem;
+}
+
+.scenario-table-wrapper {
+    overflow-x: auto;
+}
+
+.scenario-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.scenario-table th {
+    background-color: #007bff;
+    color: white;
+    padding: 12px 8px;
+    text-align: center;
+    font-weight: bold;
+    border: 1px solid #0056b3;
+    font-size: 12px;
+}
+
+.scenario-table td {
+    padding: 10px 8px;
+    text-align: center;
+    border: 1px solid #dee2e6;
+    vertical-align: middle;
+}
+
+.scenario-table tbody tr:nth-child(even) {
+    background-color: #f8f9fa;
+}
+
+.scenario-table tbody tr:hover {
+    background-color: #e8f4fd;
+}
+
+.scenario-table .total-row {
+    background-color: #e8f4fd !important;
+    border-top: 2px solid #007bff;
+}
+
+.scenario-table .total-row td {
+    font-weight: bold;
+    border: 1px solid #007bff;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+    .edit-investment-modal-content {
+        margin: 12% auto;
+        padding: 18px;
+    }
+
+    .edit-investment-modal-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .edit-investment-modal-buttons {
+        flex-direction: column-reverse;
+    }
+
+    .edit-investment-modal-buttons .delete-modal-btn {
+        width: 100%;
+    }
+
+    .scenario-table-wrapper {
+        font-size: 12px;
+    }
+    
+    .scenario-table th,
+    .scenario-table td {
+        padding: 6px 4px;
+        font-size: 11px;
+    }
+    
+    .scenario-header h5 {
+        font-size: 1rem;
+    }
+
+    .sim-action-row .btn {
+        width: 100%;
+        margin: 0;
+    }
 }
 
 @keyframes fadeIn {

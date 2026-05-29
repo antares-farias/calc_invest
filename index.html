@@ -51,6 +51,13 @@
                                        style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box;">
                             </div>
                         </div>
+                        <div style="margin-bottom: 15px; max-width: 220px;">
+                            <label for="companyColor" style="display: block; margin-bottom: 5px; font-weight: bold;">
+                                <i class="fas fa-palette"></i> Company Color:
+                            </label>
+                            <input type="color" id="companyColor" name="companyColor" value="#007bff"
+                                   style="width: 100%; height: 44px; padding: 4px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; background: white;">
+                        </div>
                         <div style="margin-bottom: 15px;">
                             <label for="description" style="display: block; margin-bottom: 5px; font-weight: bold;">
                                 <i class="fas fa-file-text"></i> Description:
@@ -68,6 +75,24 @@
                 <div style="margin-top: 20px;">
                     <h3><i class="fas fa-list"></i> Investment Companies</h3>
                     <div id="companiesList"></div>
+                </div>
+
+                <!-- Data Backup -->
+                <div class="backup-panel" style="margin-top: 30px;">
+                    <h3><i class="fas fa-database"></i> Download / Upload Data</h3>
+                    <p style="margin-top: 0; color: #6c757d;">
+                        Export your saved companies, investments, and preferences as a JSON backup, then restore it later from the same file.
+                    </p>
+                    <div class="backup-actions">
+                        <button type="button" class="btn backup-btn" onclick="downloadDataBackup()">
+                            <i class="fas fa-download"></i> Download Backup
+                        </button>
+                        <button type="button" class="btn backup-btn backup-btn-secondary" onclick="document.getElementById('backupUploadInput').click()">
+                            <i class="fas fa-upload"></i> Upload Backup
+                        </button>
+                        <input type="file" id="backupUploadInput" accept="application/json,.json" style="display: none;">
+                    </div>
+                    <div id="backupStatus" class="backup-status" aria-live="polite"></div>
                 </div>
             </div>
 
@@ -94,6 +119,8 @@
                         <div class="summary-label">Expected Daily Return</div>
                     </div>
                 </div>
+                
+
                 
                 <!-- Add Investment Form -->
                 <div class="investment-form">
@@ -208,6 +235,67 @@
                         <i class="fas fa-calculator"></i> Calculate Projections
                     </button>
                 </div>
+
+                <div class="investment-form">
+                    <h4><i class="fas fa-shuffle"></i> Account Simulation</h4>
+                    <p style="margin-top: 0; color: #6c757d;">
+                        Move money between your current accounts and test adding extra cash to find the best investment scenario.
+                    </p>
+
+                    <div class="sim-controls-grid">
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">
+                                <i class="fas fa-arrow-up"></i> From Account:
+                            </label>
+                            <select id="simFromAccount" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></select>
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">
+                                <i class="fas fa-arrow-down"></i> To Account:
+                            </label>
+                            <select id="simToAccount" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></select>
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">
+                                <i class="fas fa-dollar-sign"></i> Move Amount ($):
+                            </label>
+                            <input type="number" id="simMoveAmount" step="0.01" min="0" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        </div>
+                    </div>
+
+                    <div class="sim-action-row">
+                        <button type="button" class="btn" style="background-color: #007bff;" onclick="simulateTransfer()">
+                            <i class="fas fa-exchange-alt"></i> Move Amount
+                        </button>
+                        <button type="button" class="btn" style="background-color: #6c757d;" onclick="resetProjectionSimulation()">
+                            <i class="fas fa-undo"></i> Reset Simulation
+                        </button>
+                    </div>
+
+                    <div class="sim-controls-grid" style="margin-top: 10px;">
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">
+                                <i class="fas fa-plus-circle"></i> Add Extra Money ($):
+                            </label>
+                            <input type="number" id="simExtraMoney" step="0.01" min="0" placeholder="e.g. 5000" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">
+                                <i class="fas fa-bullseye"></i> Best Scenario:
+                            </label>
+                            <div id="bestScenarioHint" class="sim-hint-box">Enter extra money and click Analyze Best Scenario.</div>
+                        </div>
+                    </div>
+
+                    <div class="sim-action-row" style="margin-top: 10px;">
+                        <button type="button" class="btn" style="background-color: #28a745;" onclick="analyzeBestScenario()">
+                            <i class="fas fa-lightbulb"></i> Analyze Best Scenario
+                        </button>
+                    </div>
+
+                    <div id="simulationSummary" class="simulation-summary"></div>
+                    <div id="simulationAccountsTable" class="scenario-table-container" style="margin-top: 15px;"></div>
+                </div>
                 
                 <!-- Projections Results -->
                 <div id="projectionsResults"></div>
@@ -225,12 +313,142 @@
         // Load companies from localStorage
         function loadCompanies() {
             const stored = localStorage.getItem(STORAGE_KEY);
-            return stored ? JSON.parse(stored) : [];
+            const companies = stored ? JSON.parse(stored) : [];
+
+            return companies.map((company, index) => ({
+                ...company,
+                color: company.color || getDefaultCompanyColor(index)
+            }));
         }
         
         // Save companies to localStorage
         function saveCompanies(companies) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(companies));
+        }
+
+        function getBackupPayload() {
+            return {
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                investmentCompanies: loadCompanies(),
+                investments: loadInvestments(),
+                investmentsLastSavedAt: localStorage.getItem(INVESTMENTS_LAST_SAVED_KEY),
+                activeTab: localStorage.getItem('activeTab'),
+                investmentFormCollapsed: localStorage.getItem('investmentFormCollapsed')
+            };
+        }
+
+        function downloadDataBackup() {
+            const backupData = getBackupPayload();
+            const fileName = `investment-backup-${formatLocalDate(new Date())}.json`;
+            const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+
+            showBackupStatus('Backup downloaded successfully.', 'success');
+        }
+
+        function showBackupStatus(message, type) {
+            const status = $('#backupStatus');
+
+            if (!status.length) {
+                alert(message);
+                return;
+            }
+
+            status
+                .removeClass('success error')
+                .addClass(type || 'success')
+                .html(message)
+                .slideDown();
+
+            setTimeout(function() {
+                status.slideUp();
+            }, 4000);
+        }
+
+        function importBackupData(backupData) {
+            const companies = Array.isArray(backupData.investmentCompanies)
+                ? backupData.investmentCompanies
+                : (Array.isArray(backupData.companies) ? backupData.companies : []);
+            const investments = Array.isArray(backupData.investments)
+                ? backupData.investments
+                : [];
+
+            if (!Array.isArray(companies) || !Array.isArray(investments)) {
+                throw new Error('The backup file does not contain valid company and investment data.');
+            }
+
+            saveCompanies(companies);
+            saveInvestments(investments, backupData.investmentsLastSavedAt || null);
+
+            if (backupData.activeTab) {
+                localStorage.setItem('activeTab', backupData.activeTab);
+            }
+
+            if (typeof backupData.investmentFormCollapsed !== 'undefined' && backupData.investmentFormCollapsed !== null) {
+                localStorage.setItem('investmentFormCollapsed', String(backupData.investmentFormCollapsed));
+            }
+
+            displayCompanies();
+
+            const activeTab = localStorage.getItem('activeTab') || 'config';
+            if (activeTab === 'investments') {
+                updateInvestmentDropdowns();
+                displayInvestments();
+                updateInvestmentSummary();
+            } else if (activeTab === 'projections') {
+                initializeProjectionSimulation();
+                calculateProjections();
+            }
+
+            showTab(activeTab);
+            showBackupStatus('Backup restored successfully.', 'success');
+        }
+
+        function handleBackupUpload(file) {
+            if (!file) {
+                return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = function(event) {
+                try {
+                    const text = event.target.result;
+                    const backupData = JSON.parse(text);
+
+                    if (!backupData || typeof backupData !== 'object') {
+                        throw new Error('Invalid backup file format.');
+                    }
+
+                    if (!confirm('This will replace the current saved data with the uploaded backup. Continue?')) {
+                        return;
+                    }
+
+                    importBackupData(backupData);
+                } catch (error) {
+                    showBackupStatus(error.message || 'Unable to read the backup file.', 'error');
+                }
+            };
+
+            reader.onerror = function() {
+                showBackupStatus('Unable to read the backup file.', 'error');
+            };
+
+            reader.readAsText(file);
+        }
+
+        function getDefaultCompanyColor(index) {
+            const palette = ['#007bff', '#28a745', '#17a2b8', '#ffc107', '#dc3545', '#6f42c1', '#20c997', '#fd7e14'];
+            return palette[index % palette.length];
         }
         
         // Display companies
@@ -246,9 +464,10 @@
             let html = '';
             companies.forEach((company, index) => {
                 const extraRatesHtml = generateExtraRatesHtml(company.extraRates || [], index);
+                const companyColor = company.color || getDefaultCompanyColor(index);
                 
                 html += `
-                    <div class="company-card">
+                    <div class="company-card" style="--company-color: ${companyColor};">
                         <div style="display: flex; justify-content: space-between; align-items: start;">
                             <div style="flex: 1;">
                                 <h4><i class="fas fa-building"></i> ${company.name}</h4>
@@ -273,6 +492,8 @@
                                             <input type="text" id="editCompanyName-${index}" value="${company.name}">
                                         </div>
                                     </div>
+                                    <label><i class="fas fa-palette"></i> Company Color:</label>
+                                    <input type="color" id="editCompanyColor-${index}" value="${company.color || getDefaultCompanyColor(index)}">
                                     <label><i class="fas fa-file-text"></i> Description:</label>
                                     <textarea id="editCompanyDescription-${index}" rows="2">${company.description || ''}</textarea>
                                     
@@ -400,6 +621,7 @@
                 rate: parseFloat(rate),
                 description: description,
                 dateAdded: new Date().toISOString(),
+                color: $('#companyColor').val() || getDefaultCompanyColor(companies.length),
                 extraRates: []
             };
             
@@ -549,6 +771,7 @@
         function updateBaseRate(companyIndex) {
             const rate = $(`#editBaseRate-${companyIndex}`).val();
             const name = $(`#editCompanyName-${companyIndex}`).val().trim();
+            const color = $(`#editCompanyColor-${companyIndex}`).val();
             const description = $(`#editCompanyDescription-${companyIndex}`).val().trim();
             
             if (!rate) {
@@ -568,6 +791,7 @@
             // Update the company
             company.rate = parseFloat(rate);
             company.name = name;
+            company.color = color || company.color || getDefaultCompanyColor(companyIndex);
             company.description = description;
             company.dateModified = new Date().toISOString();
             
@@ -697,9 +921,8 @@
             // Initialize investment form collapsed state
             initializeInvestmentFormState();
             
-            // Migrate old investments and calculate daily earnings on page load
+            // Migrate old investments on page load
             migrateOldInvestments();
-            calculateDailyEarnings();
             
             // Load and display companies on page load
             displayCompanies();
@@ -788,6 +1011,19 @@
                     $('#hypotheticalAmountDiv').hide();
                 }
             });
+
+            $('#projectionPeriod').change(function() {
+                if ($('#projectionsTab').hasClass('active')) {
+                    renderSimulationAccountsTable();
+                    renderSimulationSummary();
+                    calculateProjections();
+                }
+            });
+
+            $('#backupUploadInput').on('change', function() {
+                handleBackupUpload(this.files && this.files[0]);
+                this.value = '';
+            });
             
             // Add some hover effects
             $('.icon-item').hover(
@@ -819,6 +1055,7 @@
                 displayInvestments();
                 updateInvestmentSummary();
             } else if (tabName === 'projections') {
+                initializeProjectionSimulation();
                 calculateProjections();
             }
         }
@@ -871,14 +1108,452 @@
         
         // Investment Management
         const INVESTMENTS_KEY = 'investments';
+        const INVESTMENTS_LAST_SAVED_KEY = 'investmentsLastSavedAt';
+        let projectionSimulationState = {
+            baselineAccounts: [],
+            accounts: [],
+            scenarioComparison: null
+        };
         
         function loadInvestments() {
             const stored = localStorage.getItem(INVESTMENTS_KEY);
             return stored ? JSON.parse(stored) : [];
         }
         
-        function saveInvestments(investments) {
+        function saveInvestments(investments, savedAtOverride = null) {
             localStorage.setItem(INVESTMENTS_KEY, JSON.stringify(investments));
+            localStorage.setItem(INVESTMENTS_LAST_SAVED_KEY, savedAtOverride || formatLocalDate(new Date()));
+        }
+
+        function formatLocalDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getDateOnlyString(value) {
+            if (!value) return null;
+
+            if (typeof value === 'string') {
+                const match = value.trim().match(/^\d{4}-\d{2}-\d{2}/);
+                if (match) {
+                    return match[0];
+                }
+            }
+
+            const parsed = value instanceof Date ? value : new Date(value);
+            if (isNaN(parsed.getTime())) return null;
+            return formatLocalDate(parsed);
+        }
+
+        function getInvestmentsLastSavedDate(investments) {
+            const savedAt = localStorage.getItem(INVESTMENTS_LAST_SAVED_KEY);
+
+            if (savedAt) {
+                const savedAtDateOnly = getDateOnlyString(savedAt);
+                if (savedAtDateOnly) {
+                    return savedAtDateOnly;
+                }
+            }
+
+            const fallbackDates = investments
+                .map(investment => investment.dateAdded || investment.lastCalculated || investment.date)
+                .filter(Boolean)
+                .map(value => getDateOnlyString(value))
+                .filter(Boolean);
+
+            if (fallbackDates.length > 0) {
+                return fallbackDates.reduce((latest, current) => current > latest ? current : latest);
+            }
+
+            return null;
+        }
+
+        function getInvestmentsLastSavedDisplay(investments) {
+            const lastSavedDate = getInvestmentsLastSavedDate(investments);
+            return lastSavedDate || 'Not available';
+        }
+
+        function getInvestmentRateValue(investment, companies = []) {
+            if (!investment) {
+                return 0;
+            }
+
+            const company = companies[investment.companyIndex];
+
+            if (investment.rateInfo && investment.rateInfo.startsWith('optimized-')) {
+                const optimizedRate = parseFloat(investment.rateInfo.split('-')[1]);
+                return isNaN(optimizedRate) ? 0 : optimizedRate;
+            }
+
+            if (investment.rateInfo && investment.rateInfo.startsWith('extra-')) {
+                const rateInfoParts = investment.rateInfo.split('-');
+                const extraRateIndex = parseInt(rateInfoParts[1], 10);
+
+                if (!isNaN(extraRateIndex) && company && company.extraRates && company.extraRates[extraRateIndex]) {
+                    const extraRate = parseFloat(company.extraRates[extraRateIndex].rate);
+                    return isNaN(extraRate) ? 0 : extraRate;
+                }
+
+                const fallbackExtraRate = parseFloat(rateInfoParts[rateInfoParts.length - 1]);
+                return isNaN(fallbackExtraRate) ? 0 : fallbackExtraRate;
+            }
+
+            if (company && !isNaN(parseFloat(company.rate))) {
+                return parseFloat(company.rate);
+            }
+
+            if (!investment.rateInfo) {
+                return 0;
+            }
+
+            const rateInfoParts = investment.rateInfo.split('-');
+            const rateValue = parseFloat(rateInfoParts[rateInfoParts.length - 1]);
+            return isNaN(rateValue) ? 0 : rateValue;
+        }
+
+        function buildProjectionAccounts() {
+            const investments = loadInvestments();
+            const companies = loadCompanies();
+
+            return investments.map((investment, index) => {
+                const company = companies[investment.companyIndex];
+                const amount = Number(investment.currentAmount || investment.initialAmount || investment.amount || 0);
+                const rate = Number(getInvestmentRateValue(investment, companies) || 0);
+                const companyName = company ? company.name : (investment.companyName || `Account ${index + 1}`);
+
+                return {
+                    id: index,
+                    name: `${companyName} #${index + 1}`,
+                    amount: amount,
+                    rate: rate
+                };
+            });
+        }
+
+        function cloneAccounts(accounts) {
+            return accounts.map(account => ({ ...account }));
+        }
+
+        function getProjectionPeriodDays() {
+            return parseInt($('#projectionPeriod').val(), 10) || 365;
+        }
+
+        function calculateAccountProjection(account, days) {
+            const safeAmount = Number(account.amount || 0);
+            const safeRate = Number(account.rate || 0);
+            const dailyRate = safeRate / 365 / 100;
+            const projected = safeAmount * Math.pow(1 + dailyRate, days);
+
+            return {
+                projected,
+                profit: projected - safeAmount
+            };
+        }
+
+        function calculatePortfolioSummary(accounts, days) {
+            return accounts.reduce((summary, account) => {
+                const result = calculateAccountProjection(account, days);
+                summary.totalAmount += account.amount;
+                summary.totalProjected += result.projected;
+                summary.totalProfit += result.profit;
+                summary.totalAnnual += account.amount * (account.rate / 100);
+                return summary;
+            }, {
+                totalAmount: 0,
+                totalProjected: 0,
+                totalProfit: 0,
+                totalAnnual: 0
+            });
+        }
+
+        function renderSimulationSummary() {
+            const container = $('#simulationSummary');
+            const periodDays = getProjectionPeriodDays();
+            const baseSummary = calculatePortfolioSummary(projectionSimulationState.baselineAccounts, periodDays);
+            const currentSummary = calculatePortfolioSummary(projectionSimulationState.accounts, periodDays);
+
+            let comparisonHtml = '';
+            if (projectionSimulationState.scenarioComparison) {
+                const scenario = projectionSimulationState.scenarioComparison;
+                const deltaAnnual = scenario.summary.totalAnnual - currentSummary.totalAnnual;
+                const deltaProjected = scenario.summary.totalProjected - currentSummary.totalProjected;
+
+                comparisonHtml = `
+                    <div class="sim-summary-card sim-summary-card-highlight">
+                        <h5><i class="fas fa-lightbulb"></i> Best Scenario Recommendation</h5>
+                        <p style="margin: 0 0 8px 0; color: #495057;">
+                            Add $${scenario.extraMoney.toLocaleString()} to <strong>${scenario.bestAccount.name}</strong> (${scenario.bestAccount.rate.toFixed(2)}% rate).
+                        </p>
+                        <div class="sim-summary-metrics">
+                            <div><strong>New Annual Return:</strong> $${scenario.summary.totalAnnual.toFixed(2)}</div>
+                            <div><strong>New ${periodDays}-Day Projection:</strong> $${scenario.summary.totalProjected.toFixed(2)}</div>
+                            <div style="color: #28a745;"><strong>Annual Gain vs Current Sim:</strong> +$${deltaAnnual.toFixed(2)}</div>
+                            <div style="color: #28a745;"><strong>Projection Gain vs Current Sim:</strong> +$${deltaProjected.toFixed(2)}</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.html(`
+                <div class="sim-summary-grid">
+                    <div class="sim-summary-card">
+                        <h5><i class="fas fa-database"></i> Original Portfolio</h5>
+                        <div class="sim-summary-metrics">
+                            <div><strong>Total Amount:</strong> $${baseSummary.totalAmount.toFixed(2)}</div>
+                            <div><strong>Annual Return:</strong> $${baseSummary.totalAnnual.toFixed(2)}</div>
+                            <div><strong>${periodDays}-Day Projection:</strong> $${baseSummary.totalProjected.toFixed(2)}</div>
+                        </div>
+                    </div>
+                    <div class="sim-summary-card">
+                        <h5><i class="fas fa-sliders-h"></i> Current Simulation</h5>
+                        <div class="sim-summary-metrics">
+                            <div><strong>Total Amount:</strong> $${currentSummary.totalAmount.toFixed(2)}</div>
+                            <div><strong>Annual Return:</strong> $${currentSummary.totalAnnual.toFixed(2)}</div>
+                            <div><strong>${periodDays}-Day Projection:</strong> $${currentSummary.totalProjected.toFixed(2)}</div>
+                            <div style="color: ${currentSummary.totalAnnual >= baseSummary.totalAnnual ? '#28a745' : '#dc3545'};">
+                                <strong>Annual Delta vs Original:</strong> ${currentSummary.totalAnnual >= baseSummary.totalAnnual ? '+' : ''}$${(currentSummary.totalAnnual - baseSummary.totalAnnual).toFixed(2)}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                ${comparisonHtml}
+            `);
+        }
+
+        function populateSimulationSelects() {
+            const fromSelect = $('#simFromAccount');
+            const toSelect = $('#simToAccount');
+
+            fromSelect.empty();
+            toSelect.empty();
+
+            if (projectionSimulationState.accounts.length === 0) {
+                fromSelect.append('<option value="">No accounts</option>');
+                toSelect.append('<option value="">No accounts</option>');
+                return;
+            }
+
+            projectionSimulationState.accounts.forEach(account => {
+                const label = `${account.name} | $${account.amount.toFixed(2)} | ${account.rate.toFixed(2)}%`;
+                fromSelect.append(`<option value="${account.id}">${label}</option>`);
+                toSelect.append(`<option value="${account.id}">${label}</option>`);
+            });
+
+            if (projectionSimulationState.accounts.length > 1) {
+                toSelect.prop('selectedIndex', 1);
+            }
+        }
+
+        function renderSimulationAccountsTable() {
+            const container = $('#simulationAccountsTable');
+            const accounts = projectionSimulationState.accounts;
+            const periodDays = getProjectionPeriodDays();
+
+            if (!accounts.length) {
+                container.html('<div class="empty-state"><i class="fas fa-wallet"></i><br>No accounts found. Add investments in the Invested Money tab first.</div>');
+                return;
+            }
+
+            let rows = '';
+            accounts.forEach((account, index) => {
+                const projection = calculateAccountProjection(account, periodDays);
+                rows += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td style="text-align: left; font-weight: 600;">${account.name}</td>
+                        <td>${account.rate.toFixed(2)}%</td>
+                        <td>$${account.amount.toFixed(2)}</td>
+                        <td style="color: #007bff;">$${projection.projected.toFixed(2)}</td>
+                        <td style="color: #28a745;">+$${projection.profit.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+
+            container.html(`
+                <div class="scenario-header">
+                    <h5>Simulation Accounts</h5>
+                    <p style="margin: 5px 0; color: #6c757d;">All accounts with current amount, rate, and ${periodDays}-day projection.</p>
+                </div>
+                <div class="scenario-table-wrapper">
+                    <table class="scenario-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Account</th>
+                                <th>Rate</th>
+                                <th>Amount</th>
+                                <th>Projected (${periodDays}d)</th>
+                                <th>Profit (${periodDays}d)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rows}
+                        </tbody>
+                    </table>
+                </div>
+            `);
+        }
+
+        function initializeProjectionSimulation() {
+            const accounts = buildProjectionAccounts();
+            projectionSimulationState.baselineAccounts = cloneAccounts(accounts);
+            projectionSimulationState.accounts = cloneAccounts(accounts);
+            projectionSimulationState.scenarioComparison = null;
+            $('#simMoveAmount').val('');
+            $('#simExtraMoney').val('');
+            $('#bestScenarioHint').text('Enter extra money and click Analyze Best Scenario.');
+            populateSimulationSelects();
+            renderSimulationAccountsTable();
+            renderSimulationSummary();
+        }
+
+        function simulateTransfer() {
+            const fromId = parseInt($('#simFromAccount').val(), 10);
+            const toId = parseInt($('#simToAccount').val(), 10);
+            const moveAmount = parseFloat($('#simMoveAmount').val());
+
+            if (isNaN(fromId) || isNaN(toId)) {
+                alert('Please select valid source and destination accounts.');
+                return;
+            }
+
+            if (fromId === toId) {
+                alert('Please select different source and destination accounts.');
+                return;
+            }
+
+            if (!moveAmount || moveAmount <= 0) {
+                alert('Please enter a move amount greater than 0.');
+                return;
+            }
+
+            const fromAccount = projectionSimulationState.accounts.find(account => account.id === fromId);
+            const toAccount = projectionSimulationState.accounts.find(account => account.id === toId);
+
+            if (!fromAccount || !toAccount) {
+                alert('Could not find the selected accounts.');
+                return;
+            }
+
+            if (moveAmount > fromAccount.amount) {
+                alert('Move amount exceeds source account amount.');
+                return;
+            }
+
+            fromAccount.amount -= moveAmount;
+            toAccount.amount += moveAmount;
+            projectionSimulationState.scenarioComparison = null;
+            $('#bestScenarioHint').text('Transfer applied. You can now analyze extra money for the best scenario.');
+            populateSimulationSelects();
+            renderSimulationAccountsTable();
+            renderSimulationSummary();
+        }
+
+        function analyzeBestScenario() {
+            const extraMoney = parseFloat($('#simExtraMoney').val());
+
+            if (!extraMoney || extraMoney <= 0) {
+                alert('Please enter extra money greater than 0.');
+                return;
+            }
+
+            if (!projectionSimulationState.accounts.length) {
+                alert('No accounts available for simulation.');
+                return;
+            }
+
+            const bestAccount = projectionSimulationState.accounts.reduce((best, current) => {
+                return current.rate > best.rate ? current : best;
+            });
+
+            const scenarioAccounts = cloneAccounts(projectionSimulationState.accounts);
+            const target = scenarioAccounts.find(account => account.id === bestAccount.id);
+            if (!target) {
+                return;
+            }
+
+            target.amount += extraMoney;
+            const summary = calculatePortfolioSummary(scenarioAccounts, getProjectionPeriodDays());
+
+            projectionSimulationState.scenarioComparison = {
+                extraMoney,
+                bestAccount,
+                summary
+            };
+
+            $('#bestScenarioHint').html(`Best option right now: <strong>${bestAccount.name}</strong> at <strong>${bestAccount.rate.toFixed(2)}%</strong>.`);
+            renderSimulationSummary();
+        }
+
+        function resetProjectionSimulation() {
+            projectionSimulationState.accounts = cloneAccounts(projectionSimulationState.baselineAccounts);
+            projectionSimulationState.scenarioComparison = null;
+            $('#simMoveAmount').val('');
+            $('#simExtraMoney').val('');
+            $('#bestScenarioHint').text('Simulation reset. Enter extra money and click Analyze Best Scenario.');
+            populateSimulationSelects();
+            renderSimulationAccountsTable();
+            renderSimulationSummary();
+        }
+
+        function moveInvestmentsForwardOneDay() {
+            const investments = loadInvestments();
+            const companies = loadCompanies();
+
+            if (investments.length === 0) {
+                return;
+            }
+
+            const lastSavedDate = getInvestmentsLastSavedDate(investments);
+            if (!lastSavedDate) {
+                return;
+            }
+
+            const todayDateOnly = formatLocalDate(new Date());
+            const lastSavedDateOnly = getDateOnlyString(lastSavedDate);
+
+            if (!todayDateOnly || !lastSavedDateOnly || lastSavedDateOnly >= todayDateOnly) {
+                $('#message').html('<i class="fas fa-info-circle"></i> Investments are already up to date.')
+                             .removeClass().addClass('success')
+                             .slideDown();
+
+                setTimeout(function() {
+                    $('#message').slideUp();
+                }, 2500);
+
+                return;
+            }
+
+            const nextDate = new Date(`${lastSavedDateOnly}T00:00:00`);
+            nextDate.setDate(nextDate.getDate() + 1);
+            const nextDateOnly = formatLocalDate(nextDate);
+
+            if (!nextDateOnly) {
+                return;
+            }
+
+            investments.forEach(investment => {
+                const rateValue = getInvestmentRateValue(investment, companies);
+                const dailyRate = rateValue / 365 / 100;
+                const currentAmount = investment.currentAmount || investment.initialAmount || investment.amount || 0;
+
+                investment.currentAmount = currentAmount * (1 + dailyRate);
+                investment.lastCalculated = nextDateOnly;
+            });
+
+            saveInvestments(investments, nextDateOnly);
+            displayInvestments();
+            updateInvestmentSummary();
+
+            $('#message').html('<i class="fas fa-check-circle"></i> Moved forward by 1 day and added daily earnings to all investments.')
+                         .removeClass().addClass('success')
+                         .slideDown();
+
+            setTimeout(function() {
+                $('#message').slideUp();
+            }, 3000);
         }
         
         function updateInvestmentDropdowns() {
@@ -989,19 +1664,40 @@
                 // Use originalIndex for extra rates to ensure proper checkbox mapping
                 const checkboxIndex = item.type === 'extra' ? item.originalIndex : index;
                 
+                // Determine the application method for display
+                let applicationLabel = '';
+                let applicationColor = '#6c757d';
+                switch(item.appliedVia) {
+                    case 'compliance-flag':
+                        applicationLabel = '(Selected via Compliance)';
+                        applicationColor = '#28a745';
+                        break;
+                    case 'auto-available':
+                        applicationLabel = '(Auto-applied - No Requirements)';
+                        applicationColor = '#007bff';
+                        break;
+                    case 'base-remainder':
+                        applicationLabel = '(Base Rate - Remaining Amount)';
+                        applicationColor = '#fd7e14';
+                        break;
+                    default:
+                        applicationLabel = item.type === 'base' ? '(Base Rate)' : '(Extra Rate)';
+                }
+                
                 html += `
                     <div class="rate-breakdown-item">
                         <div class="rate-breakdown-content">
                             <div class="rate-breakdown-left">
                                 <div>
                                     <strong>${item.rate}%</strong> 
-                                    ${item.type === 'base' ? '(Base Rate)' : '(Extra Rate)'}
+                                    <span style="color: ${applicationColor};">${applicationLabel}</span>
                                 </div>
                                 ${item.type === 'extra' && item.requirement ? `
                                     <label class="requirement-checkbox-label">
                                         <input type="checkbox" id="requirement-${companyIndex}-${checkboxIndex}" 
                                                class="requirement-checkbox" 
-                                               onchange="updateRateBreakdown()">
+                                               onchange="updateRateBreakdown()"
+                                               ${item.appliedVia === 'compliance-flag' ? 'checked' : ''}>
                                         Comply with requirement: ${item.requirement}
                                     </label>
                                 ` : ''}
@@ -1027,40 +1723,47 @@
         }
         
         function calculateOptimalRateDistribution(company, totalAmount, complianceFlags = {}, companyIndex = 0) {
-            const rates = [];
+            const distribution = [];
+            let remainingAmount = totalAmount;
             
-            // Collect all rates
+            // Step 1: Apply rates where compliance flags are explicitly checked (user selected)
+            const complianceSelectedRates = [];
+            const otherAvailableRates = [];
+            
             if (company.extraRates && company.extraRates.length > 0) {
                 company.extraRates.forEach((rate, index) => {
-                    // Only include extra rates without requirements or where compliance is confirmed
-                    if (!rate.requirement || complianceFlags[`requirement-${companyIndex}-${index}`]) {
-                        rates.push({
+                    const hasRequirement = rate.requirement && rate.requirement.trim() !== '';
+                    const isComplianceSelected = complianceFlags[`requirement-${companyIndex}-${index}`];
+                    
+                    if (hasRequirement && isComplianceSelected) {
+                        // Rate explicitly selected via compliance checkbox
+                        complianceSelectedRates.push({
                             rate: rate.rate,
                             limit: rate.limit,
                             requirement: rate.requirement,
                             type: 'extra',
-                            originalIndex: index
+                            originalIndex: index,
+                            priority: 'compliance'
+                        });
+                    } else if (!hasRequirement) {
+                        // Rate has no requirement, always available
+                        otherAvailableRates.push({
+                            rate: rate.rate,
+                            limit: rate.limit,
+                            requirement: rate.requirement,
+                            type: 'extra',
+                            originalIndex: index,
+                            priority: 'available'
                         });
                     }
                 });
             }
             
-            // Add base rate (no limit, always available)
-            rates.push({
-                rate: company.rate,
-                limit: null,
-                requirement: null,
-                type: 'base'
-            });
+            // Sort compliance selected rates by rate descending (highest first)
+            complianceSelectedRates.sort((a, b) => b.rate - a.rate);
             
-            // Sort by rate descending (highest first)
-            rates.sort((a, b) => b.rate - a.rate);
-            
-            // Distribute money optimally
-            const distribution = [];
-            let remainingAmount = totalAmount;
-            
-            rates.forEach(rate => {
+            // Apply compliance selected rates first, up to their limits
+            complianceSelectedRates.forEach(rate => {
                 if (remainingAmount <= 0) return;
                 
                 let amountForThisRate;
@@ -1077,12 +1780,54 @@
                         amount: amountForThisRate,
                         requirement: rate.requirement,
                         type: rate.type,
-                        originalIndex: rate.originalIndex
+                        originalIndex: rate.originalIndex,
+                        appliedVia: 'compliance-flag'
                     });
                     
                     remainingAmount -= amountForThisRate;
                 }
             });
+            
+            // Step 2: Continue with other available rates (no requirements)
+            // Sort other available rates by rate descending (highest first)
+            otherAvailableRates.sort((a, b) => b.rate - a.rate);
+            
+            otherAvailableRates.forEach(rate => {
+                if (remainingAmount <= 0) return;
+                
+                let amountForThisRate;
+                
+                if (rate.limit && rate.limit < remainingAmount) {
+                    amountForThisRate = rate.limit;
+                } else {
+                    amountForThisRate = remainingAmount;
+                }
+                
+                if (amountForThisRate > 0) {
+                    distribution.push({
+                        rate: rate.rate,
+                        amount: amountForThisRate,
+                        requirement: rate.requirement,
+                        type: rate.type,
+                        originalIndex: rate.originalIndex,
+                        appliedVia: 'auto-available'
+                    });
+                    
+                    remainingAmount -= amountForThisRate;
+                }
+            });
+            
+            // Step 3: Apply base rate to any remaining amount
+            if (remainingAmount > 0) {
+                distribution.push({
+                    rate: company.rate,
+                    amount: remainingAmount,
+                    requirement: null,
+                    type: 'base',
+                    originalIndex: null,
+                    appliedVia: 'base-remainder'
+                });
+            }
             
             return distribution;
         }
@@ -1145,298 +1890,320 @@
                 container.html('<div class="empty-state"><i class="fas fa-piggy-bank"></i><br>No investments recorded yet. Add your first investment above!</div>');
                 return;
             }
-            
-            // Group optimized investments
-            const groups = {};
-            const singleInvestments = [];
-            
+
+            let rowsHtml = '';
+            let totalAmount = 0;
+            let totalYearly = 0;
+
             investments.forEach((investment, index) => {
-                if (investment.optimized && investment.partOf) {
-                    if (!groups[investment.partOf]) {
-                        groups[investment.partOf] = [];
-                    }
-                    groups[investment.partOf].push({...investment, originalIndex: index});
-                } else {
-                    singleInvestments.push({...investment, originalIndex: index});
-                }
-            });
-            
-            let html = '';
-            
-            // Display optimized investment groups
-            Object.keys(groups).forEach(groupKey => {
-                const group = groups[groupKey];
-                const companies = loadCompanies();
-                const company = companies[group[0].companyIndex];
-                
-                // Calculate current values and earnings for optimized group
-                const totalCurrentAmount = group.reduce((sum, inv) => sum + (inv.currentAmount || inv.amount), 0);
-                const totalInitialAmount = group.reduce((sum, inv) => sum + (inv.initialAmount || inv.amount), 0);
-                const totalEarnings = totalCurrentAmount - totalInitialAmount;
-                const totalExpectedReturn = group.reduce((sum, inv) => {
-                    const rateValue = parseFloat(inv.rateInfo.split('-')[1]);
-                    const currentAmount = inv.currentAmount || inv.amount;
-                    return sum + (currentAmount * rateValue / 100);
-                }, 0);
-                
-                // Calculate days since investment
-                const daysSinceInvestment = Math.floor((new Date() - new Date(group[0].date)) / (1000 * 60 * 60 * 24));
-                
-                html += `
-                    <div class="investment-card" style="border-left: 4px solid #007bff;">
-                        <div style="display: flex; justify-content: space-between; align-items: start;">
-                            <div style="flex: 1;">
-                                <h4>
-                                    <i class="fas fa-magic" style="color: #007bff;"></i> 
-                                    ${group[0].companyName} (Optimized Investment)
-                                </h4>
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 10px 0;">
-                                    <div>
-                                        <div style="font-size: 12px; color: #666;">Initial Investment</div>
-                                        <div style="font-weight: bold;">$${totalInitialAmount.toLocaleString()}</div>
-                                    </div>
-                                    <div>
-                                        <div style="font-size: 12px; color: #666;">Current Value</div>
-                                        <div class="investment-amount">$${totalCurrentAmount.toLocaleString()}</div>
-                                    </div>
-                                </div>
-                                ${totalEarnings > 0 ? `
-                                    <div style="background-color: #e8f5e8; padding: 8px; border-radius: 4px; margin: 10px 0;">
-                                        <div style="color: #28a745; font-weight: bold;">
-                                            <i class="fas fa-arrow-up"></i> Total Earnings: +$${totalEarnings.toFixed(2)}
-                                        </div>
-                                        <div style="font-size: 12px; color: #666;">
-                                            Over ${daysSinceInvestment} days
-                                        </div>
-                                    </div>
-                                ` : ''}
-                                <div style="color: #28a745; font-weight: bold; margin: 10px 0;">
-                                    <i class="fas fa-chart-line"></i> Expected Annual Return: $${totalExpectedReturn.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,')}
-                                </div>
-                                <div style="color: #17a2b8; font-weight: bold; margin: 10px 0;">
-                                    <i class="fas fa-calendar-day"></i> Expected Daily Return: $${(totalExpectedReturn / 365).toFixed(2)}
-                                </div>
-                                
-                                <!-- Rate Breakdown -->
-                                <div style="background-color: #f8f9fa; padding: 10px; border-radius: 5px; margin: 10px 0;">
-                                    <small><strong>Current Rate Distribution:</strong></small>
-                                    ${group.map(inv => {
-                                        const rateValue = parseFloat(inv.rateInfo.split('-')[1]);
-                                        const currentAmount = inv.currentAmount || inv.amount;
-                                        const initialAmount = inv.initialAmount || inv.amount;
-                                        const earnings = currentAmount - initialAmount;
-                                        const annualReturn = (currentAmount * rateValue / 100);
-                                        return `
-                                            <div style="display: flex; justify-content: space-between; padding: 2px 0;">
-                                                <span>
-                                                    ${rateValue}% ${inv.rateType === 'base' ? '(Base)' : '(Extra)'}
-                                                    ${inv.requirement ? ` - ${inv.requirement}` : ''}
-                                                </span>
-                                                <span>
-                                                    <strong>$${currentAmount.toLocaleString()}</strong>
-                                                    ${earnings > 0 ? `<small style="color: #28a745;"> (+$${earnings.toFixed(2)})</small>` : ''}
-                                                    <br><small style="color: #007bff;">$${annualReturn.toFixed(2)}/year</small>
-                                                </span>
-                                            </div>
-                                        `;
-                                    }).join('')}
-                                
-                                ${generateOptimizedDailyEarningsDisplay(group)}
-                                
-                                <div style="font-size: 12px; color: #999; margin-top: 10px;">
-                                    <i class="fas fa-calendar"></i> Invested: ${new Date(group[0].date).toLocaleDateString()}
-                                    <br><i class="fas fa-clock"></i> Last Updated: ${new Date(group[0].lastCalculated).toLocaleDateString()}
-                                </div>
-                            </div>
-                            <div>
-                                <button class="edit-investment-btn" onclick="showEditOptimizedInvestmentForm('${groupKey}')">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="delete-btn" onclick="deleteOptimizedInvestment('${groupKey}')">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </div>
-                        </div>
-                        
-                        <!-- Edit Optimized Investment Form -->
-                        <div class="edit-investment-form" id="editOptimizedInvestmentForm-${groupKey}">
-                            <h6><i class="fas fa-edit"></i> Edit Optimized Investment</h6>
-                            <div style="margin-bottom: 15px;">
-                                <label><i class="fas fa-calendar"></i> Investment Date:</label>
-                                <input type="date" id="editOptimizedDate-${groupKey}" value="${group[0].date}">
-                            </div>
-                            
-                            <!-- Convert to Single Investment Checkbox -->
-                            <div style="margin: 15px 0;">
-                                <label style="display: flex; align-items: center; font-weight: bold;">
-                                    <input type="checkbox" id="convertToSingle-${groupKey}" style="margin-right: 10px; transform: scale(1.2);">
-                                    <i class="fas fa-compress-alt" style="margin-right: 5px; color: #dc3545;"></i>
-                                    Convert to single investment (base rate only)
-                                </label>
-                                <div id="conversionWarning-${groupKey}" style="margin-top: 10px; padding: 10px; background-color: #f8d7da; border: 1px solid #f5c6cb; border-radius: 5px; display: none; color: #721c24;">
-                                    <small><strong>Warning:</strong> This will combine all rate tiers into a single investment using the base rate (${company.rate}%). You may lose optimized earnings.</small>
-                                </div>
-                            </div>
-                            
-                            <label><i class="fas fa-sticky-note"></i> Notes (Optional):</label>
-                            <input type="text" id="editOptimizedNotes-${groupKey}" value="${group[0].notes || ''}" placeholder="Add notes about this optimized investment...">
-                            
-                            <div style="background-color: #f8f9fa; padding: 10px; border-radius: 5px; margin: 10px 0;" id="rateAdjustments-${groupKey}">
-                                <small><strong>Individual Rate Adjustments:</strong></small>
-                                ${group.map((inv, idx) => {
-                                    const rateValue = parseFloat(inv.rateInfo.split('-')[1]);
-                                    const currentAmount = inv.currentAmount || inv.amount;
-                                    return `
-                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; padding: 8px; background-color: white; border-radius: 4px;">
-                                            <div>
-                                                <small>${rateValue}% ${inv.rateType === 'base' ? '(Base)' : '(Extra)'}</small>
-                                                <br><input type="number" id="editOptimizedAmount-${groupKey}-${idx}" step="0.01" min="0" value="${currentAmount.toFixed(2)}" style="width: 100%; padding: 4px; margin-top: 4px;">
-                                            </div>
-                                            <div style="font-size: 12px; color: #666; padding-top: 10px;">
-                                                Current: $${currentAmount.toLocaleString()}
-                                            </div>
-                                        </div>
-                                    `;
-                                }).join('')}
-                            </div>
-                            
-                            <button class="btn btn-small" style="background-color: #28a745;" onclick="updateOptimizedInvestment('${groupKey}')">
-                                <i class="fas fa-save"></i> Update Investment
-                            </button>
-                            <button class="btn btn-small" style="background-color: #6c757d;" onclick="hideEditOptimizedInvestmentForm('${groupKey}')">
-                                <i class="fas fa-times"></i> Cancel
-                            </button>
-                        </div>
-                        </div>
-                    </div>
-                `;
-            });
-            
-            // Display single investments
-            singleInvestments.forEach(investment => {
-                // Get current company data instead of using static rateInfo
                 const company = companies[investment.companyIndex];
-                let rateValue;
-                
+                const currentAmount = investment.currentAmount || investment.amount || 0;
+
+                let rateValue = 0;
+                let rateType = 'base';
+                let requirement = investment.requirement || null;
+
                 if (investment.rateInfo && investment.rateInfo.startsWith('optimized-')) {
-                    // For optimized investments, still use the stored rate as it's a calculated optimization
                     rateValue = parseFloat(investment.rateInfo.split('-')[1]);
+                    rateType = investment.rateType || 'base';
                 } else if (investment.rateInfo && investment.rateInfo.startsWith('extra-')) {
-                    // For extra rates, we need to check if the extra rate still exists in current company data
                     const extraRateIndex = parseInt(investment.rateInfo.split('-')[1]);
                     if (company && company.extraRates && company.extraRates[extraRateIndex]) {
                         rateValue = parseFloat(company.extraRates[extraRateIndex].rate);
+                        rateType = 'extra';
+                        requirement = company.extraRates[extraRateIndex].requirement || requirement;
                     } else {
-                        // Fallback to base rate if extra rate no longer exists
                         rateValue = company ? parseFloat(company.rate) : 0;
+                        rateType = 'base';
                     }
                 } else {
-                    // For base rates, use current company base rate
                     rateValue = company ? parseFloat(company.rate) : 0;
+                    rateType = 'base';
                 }
-                
-                const currentAmount = investment.currentAmount || investment.amount;
-                const initialAmount = investment.initialAmount || investment.amount;
-                const totalEarnings = currentAmount - initialAmount;
-                const annualReturn = (currentAmount * rateValue / 100).toFixed(2);
-                
-                // Calculate days since investment
-                const daysSinceInvestment = Math.floor((new Date() - new Date(investment.date)) / (1000 * 60 * 60 * 24));
-                
-                html += `
-                    <div class="investment-card">
-                        <div style="display: flex; justify-content: space-between; align-items: start;">
-                            <div style="flex: 1;">
-                                <h4><i class="fas fa-building"></i> ${investment.companyName}</h4>
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 10px 0;">
-                                    <div>
-                                        <div style="font-size: 12px; color: #666;">Initial Investment</div>
-                                        <div style="font-weight: bold;">$${initialAmount.toLocaleString()}</div>
-                                    </div>
-                                    <div>
-                                        <div style="font-size: 12px; color: #666;">Current Value</div>
-                                        <div class="investment-amount">$${currentAmount.toLocaleString()}</div>
-                                    </div>
-                                </div>
-                                ${totalEarnings > 0 ? `
-                                    <div style="background-color: #e8f5e8; padding: 8px; border-radius: 4px; margin: 10px 0;">
-                                        <div style="color: #28a745; font-weight: bold;">
-                                            <i class="fas fa-arrow-up"></i> Total Earnings: +$${totalEarnings.toFixed(2)}
-                                        </div>
-                                        <div style="font-size: 12px; color: #666;">
-                                            Over ${daysSinceInvestment} days
-                                        </div>
-                                    </div>
-                                ` : ''}
-                                <div style="color: #007bff; margin: 5px 0;">
-                                    <i class="fas fa-percentage"></i> ${rateValue}% Annual Rate ${investment.rateInfo && investment.rateInfo.startsWith('extra-') ? '(Extra)' : '(Base)'}
-                                </div>
-                                <div style="color: #28a745; font-weight: bold;">
-                                    <i class="fas fa-chart-line"></i> Expected Annual Return: $${parseFloat(annualReturn).toLocaleString()}
-                                </div>
-                                <div style="color: #17a2b8; font-weight: bold;">
-                                    <i class="fas fa-calendar-day"></i> Expected Daily Return: $${(parseFloat(annualReturn) / 365).toFixed(2)}
-                                </div>
-                                ${generateDailyEarningsDisplay(investment)}
-                            </div>
-                                <div style="font-size: 12px; color: #999; margin-top: 10px;">
-                                    <i class="fas fa-calendar"></i> Invested: ${new Date(investment.date).toLocaleDateString()}
-                                    <br><i class="fas fa-clock"></i> Last Updated: ${new Date(investment.lastCalculated).toLocaleDateString()}
-                                </div>
-                            </div>
-                            <div>
-                                <button class="edit-investment-btn" onclick="showEditInvestmentForm(${investment.originalIndex})">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="delete-btn" onclick="deleteInvestment(${investment.originalIndex})">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </div>
-                        </div>
-                        
-                        <!-- Edit Investment Form -->
-                        <div class="edit-investment-form" id="editInvestmentForm-${investment.originalIndex}">
-                            <h6><i class="fas fa-edit"></i> Edit Investment</h6>
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-                                <div>
-                                    <label><i class="fas fa-dollar-sign"></i> Current Amount ($):</label>
-                                    <input type="number" id="editCurrentAmount-${investment.originalIndex}" step="0.01" min="0" value="${currentAmount.toFixed(2)}">
-                                </div>
-                                <div>
-                                    <label><i class="fas fa-calendar"></i> Investment Date:</label>
-                                    <input type="date" id="editInvestmentDate-${investment.originalIndex}" value="${investment.date}">
-                                </div>
-                            </div>
-                            
-                            <!-- Optimize Rates Checkbox -->
-                            <div style="margin: 15px 0;">
-                                <label style="display: flex; align-items: center; font-weight: bold;">
-                                    <input type="checkbox" id="editOptimizeRates-${investment.originalIndex}" style="margin-right: 10px; transform: scale(1.2);" ${investment.optimized ? 'checked' : ''}>
-                                    <i class="fas fa-magic" style="margin-right: 5px; color: #007bff;"></i>
-                                    Convert to optimized rates
-                                </label>
-                                <div id="editRateBreakdown-${investment.originalIndex}" style="margin-top: 10px; padding: 10px; background-color: #e8f4fd; border-radius: 5px; display: none;">
-                                    <small><strong>Optimized Rate Breakdown Preview:</strong></small>
-                                    <div id="editRateBreakdownDetails-${investment.originalIndex}"></div>
-                                </div>
-                            </div>
-                            
-                            <label><i class="fas fa-sticky-note"></i> Notes (Optional):</label>
-                            <input type="text" id="editInvestmentNotes-${investment.originalIndex}" value="${investment.notes || ''}" placeholder="Add notes about this investment...">
-                            
-                            <button class="btn btn-small" style="background-color: #28a745;" onclick="updateInvestment(${investment.originalIndex})">
-                                <i class="fas fa-save"></i> Update Investment
+
+                const yearly = currentAmount * (rateValue / 100);
+                const monthly = yearly / 12;
+                const daily = yearly / 365;
+                const companyName = company ? company.name : investment.companyName;
+                const companyColor = company ? (company.color || getDefaultCompanyColor(investment.companyIndex || 0)) : '#007bff';
+                const rowBackground = `${companyColor}1A`;
+                const rowBorder = `${companyColor}66`;
+
+                totalAmount += currentAmount;
+                totalYearly += yearly;
+
+                rowsHtml += `
+                    <tr style="background-color: ${rowBackground}; border-left: 4px solid ${companyColor};">
+                        <td style="font-weight: bold;">${index + 1}</td>
+                        <td style="text-align: left; font-weight: 600; color: ${companyColor}; border-left: 1px solid ${rowBorder};">${companyName}</td>
+                        <td>${rateValue.toFixed(2)}%</td>
+                        <td>${rateType === 'extra' ? 'Extra' : 'Base'}</td>
+                        <td>$${currentAmount.toLocaleString()}</td>
+                        <td style="color: #28a745;">$${yearly.toFixed(2)}</td>
+                        <td style="color: #28a745;">$${monthly.toFixed(2)}</td>
+                        <td style="color: #28a745;">$${daily.toFixed(2)}</td>
+                        <td style="font-size: 12px; color: #666;">${requirement || '-'}</td>
+                        <td>
+                            <button type="button" class="edit-rate-btn" onclick="quickEditInvestment(${index})">
+                                <i class="fas fa-edit"></i> Edit
                             </button>
-                            <button class="btn btn-small" style="background-color: #6c757d;" onclick="hideEditInvestmentForm(${investment.originalIndex})">
-                                <i class="fas fa-times"></i> Cancel
-                            </button>
-                        </div>
-                        </div>
-                    </div>
+                        </td>
+                    </tr>
                 `;
             });
-            
+
+            const totalMonthly = totalYearly / 12;
+            const totalDaily = totalYearly / 365;
+            const lastSavedDisplay = getInvestmentsLastSavedDisplay(investments);
+            const lastSavedDate = getInvestmentsLastSavedDate(investments);
+            const todayDateOnly = formatLocalDate(new Date());
+            const lastSavedDateOnly = getDateOnlyString(lastSavedDate);
+            const canMoveForward = !!(lastSavedDateOnly && todayDateOnly && lastSavedDateOnly < todayDateOnly);
+
+            const html = `
+                <div class="scenario-table-container" style="margin-bottom: 30px;">
+                    <div class="scenario-header">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 8px 0;">
+                            <p style="color: #495057; margin: 0; font-weight: 600;">
+                                <i class="fas fa-clock" style="margin-right: 6px;"></i>
+                                Last date saved: ${lastSavedDisplay}
+                            </p>
+                            ${canMoveForward ? `
+                                <button type="button" class="btn btn-small" onclick="moveInvestmentsForwardOneDay()" style="background-color: #17a2b8; margin: 0;">
+                                    <i class="fas fa-forward"></i> Move Day
+                                </button>
+                            ` : ''}
+                        </div>
+                        <h5>All Current Investments</h5>
+                        <p style="color: #666; margin: 5px 0;">Consolidated portfolio table with one total</p>
+                        <p style="color: #007bff; font-weight: bold;">Total Value: $${totalAmount.toLocaleString()}</p>
+                    </div>
+                    <div class="scenario-table-wrapper">
+                        <table class="scenario-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Company</th>
+                                    <th>Rate</th>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Yearly</th>
+                                    <th>Monthly</th>
+                                    <th>Daily</th>
+                                    <th>Requirement</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rowsHtml}
+                                <tr class="total-row">
+                                    <td colspan="5" style="text-align: right; font-weight: bold;">TOTAL:</td>
+                                    <td style="font-weight: bold;">$${totalAmount.toLocaleString()}</td>
+                                    <td style="color: #007bff; font-weight: bold;">$${totalYearly.toFixed(2)}</td>
+                                    <td style="color: #007bff; font-weight: bold;">$${totalMonthly.toFixed(2)}</td>
+                                    <td style="color: #007bff; font-weight: bold;">$${totalDaily.toFixed(2)}</td>
+                                    <td>-</td>
+                                    <td>-</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
             container.html(html);
+        }
+
+        let editInvestmentIndex = null;
+
+        function quickEditInvestment(index) {
+            showEditInvestmentModal(index);
+        }
+
+        function showEditInvestmentModal(index) {
+            const investments = loadInvestments();
+            const companies = loadCompanies();
+            const investment = investments[index];
+
+            if (!investment) {
+                return;
+            }
+
+            const company = companies[investment.companyIndex];
+            const hasExtraRates = !!(company && company.extraRates && company.extraRates.length > 0);
+            const currentAmount = investment.currentAmount || investment.initialAmount || investment.amount || 0;
+            const isUsingBestRates = !!(
+                hasExtraRates &&
+                investment.rateInfo &&
+                (investment.rateInfo.startsWith('optimized-') || investment.rateInfo.startsWith('extra-'))
+            );
+
+            editInvestmentIndex = index;
+            $('#editInvestmentCompanyName').text(company ? company.name : (investment.companyName || 'Investment'));
+            $('#editInvestmentAmountModal').val(currentAmount.toFixed(2));
+            $('#editInvestmentDateModal').val(investment.date || formatLocalDate(new Date()));
+            $('#editUseBestRates').prop('checked', isUsingBestRates).prop('disabled', !hasExtraRates);
+            $('#editBestRatesHelp').text(
+                hasExtraRates
+                    ? 'Turn this on to apply the best available rates based on selected requirements.'
+                    : 'No extra rates are configured for this company.'
+            );
+
+            renderEditModalRequirements(company, investment.complianceFlags || {}, investment.companyIndex);
+            toggleEditModalRequirements();
+            document.getElementById('editInvestmentModal').style.display = 'block';
+        }
+
+        function renderEditModalRequirements(company, complianceFlags, companyIndex) {
+            const container = $('#editModalRequirements');
+            container.html('');
+
+            if (!company || !company.extraRates || company.extraRates.length === 0) {
+                $('#editModalRequirementsSection').hide();
+                return;
+            }
+
+            const requirementRates = company.extraRates
+                .map((rate, index) => ({ ...rate, index }))
+                .filter(rate => rate.requirement && rate.requirement.trim() !== '');
+
+            if (requirementRates.length === 0) {
+                $('#editModalRequirementsSection').hide();
+                return;
+            }
+
+            requirementRates.forEach(rate => {
+                const flagId = `requirement-${companyIndex}-${rate.index}`;
+                const isChecked = !!complianceFlags[flagId];
+                const rowHtml = `
+                    <label class="edit-modal-checkbox-row">
+                        <input type="checkbox" class="edit-modal-requirement-checkbox" data-flag-id="${flagId}" ${isChecked ? 'checked' : ''}>
+                        <span>
+                            <strong>${rate.rate}%</strong>
+                            ${rate.limit ? `(Max $${Number(rate.limit).toLocaleString()})` : '(No limit)'}
+                            - ${rate.requirement}
+                        </span>
+                    </label>
+                `;
+                container.append(rowHtml);
+            });
+        }
+
+        function toggleEditModalRequirements() {
+            const useBestRates = $('#editUseBestRates').is(':checked');
+            const hasRequirementOptions = $('#editModalRequirements').children().length > 0;
+
+            if (useBestRates && hasRequirementOptions) {
+                $('#editModalRequirementsSection').show();
+            } else {
+                $('#editModalRequirementsSection').hide();
+            }
+        }
+
+        function hideEditInvestmentModal() {
+            document.getElementById('editInvestmentModal').style.display = 'none';
+            editInvestmentIndex = null;
+        }
+
+        function saveEditInvestmentModal() {
+            if (editInvestmentIndex === null) {
+                return;
+            }
+
+            const amount = parseFloat($('#editInvestmentAmountModal').val());
+            const date = ($('#editInvestmentDateModal').val() || '').trim();
+
+            if (!amount || amount <= 0) {
+                alert('Please enter a valid amount greater than 0.');
+                return;
+            }
+
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+                alert('Please use a valid date in YYYY-MM-DD format.');
+                return;
+            }
+
+            const investments = loadInvestments();
+            const companies = loadCompanies();
+            const investment = investments[editInvestmentIndex];
+
+            if (!investment) {
+                hideEditInvestmentModal();
+                return;
+            }
+
+            const company = companies[investment.companyIndex];
+            const hasExtraRates = !!(company && company.extraRates && company.extraRates.length > 0);
+            const useBestRates = hasExtraRates && $('#editUseBestRates').is(':checked');
+
+            const complianceFlags = {};
+            $('.edit-modal-requirement-checkbox:checked').each(function() {
+                const flagId = $(this).data('flag-id');
+                if (flagId) {
+                    complianceFlags[flagId] = true;
+                }
+            });
+
+            if (useBestRates) {
+                const distribution = calculateOptimalRateDistribution(company, amount, complianceFlags, investment.companyIndex);
+
+                if (!distribution || distribution.length === 0) {
+                    alert('Unable to apply best rates for this investment.');
+                    return;
+                }
+
+                investments.splice(editInvestmentIndex, 1);
+                const groupKey = `optimized-${Date.now()}`;
+
+                distribution.forEach(item => {
+                    investments.push({
+                        companyIndex: investment.companyIndex,
+                        companyName: company ? company.name : investment.companyName,
+                        rateInfo: `optimized-${item.rate}`,
+                        initialAmount: item.amount,
+                        currentAmount: item.amount,
+                        date: date,
+                        dateAdded: investment.dateAdded || new Date().toISOString(),
+                        lastCalculated: date,
+                        optimized: true,
+                        rateType: item.type,
+                        requirement: item.requirement,
+                        partOf: distribution.length > 1 ? groupKey : undefined,
+                        complianceFlags: complianceFlags,
+                        dateModified: new Date().toISOString()
+                    });
+                });
+
+                $('#message').html(`<i class="fas fa-check-circle"></i> Best rates activated and investment updated successfully!`)
+                             .removeClass().addClass('success')
+                             .slideDown();
+            } else {
+                const baseRate = company ? company.rate : 0;
+
+                investment.currentAmount = amount;
+                investment.date = date;
+                investment.lastCalculated = date;
+                investment.rateInfo = `base-${baseRate}`;
+                investment.optimized = false;
+                investment.rateType = undefined;
+                investment.requirement = undefined;
+                investment.partOf = undefined;
+                investment.complianceFlags = {};
+                investment.dateModified = new Date().toISOString();
+
+                $('#message').html(`<i class="fas fa-check-circle"></i> Investment updated successfully.`)
+                             .removeClass().addClass('success')
+                             .slideDown();
+            }
+
+            saveInvestments(investments);
+            hideEditInvestmentModal();
+            displayInvestments();
+            updateInvestmentSummary();
+
+            setTimeout(function() {
+                $('#message').slideUp();
+            }, 3000);
         }
         
         function deleteInvestment(index) {
@@ -2025,8 +2792,9 @@
                 }
                 
                 const dailyRate = rateValue / 365 / 100;
-                const projectedAmount = investment.amount * Math.pow(1 + dailyRate, period);
-                const profit = projectedAmount - investment.amount;
+                const principal = Number(investment.currentAmount || investment.initialAmount || investment.amount || 0);
+                const projectedAmount = principal * Math.pow(1 + dailyRate, period);
+                const profit = projectedAmount - principal;
                 
                 totalProjected += projectedAmount;
                 
@@ -2036,7 +2804,7 @@
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
                             <div>
                                 <div style="color: #666;">Initial Investment</div>
-                                <div style="font-weight: bold;">$${investment.amount.toLocaleString()}</div>
+                                <div style="font-weight: bold;">$${principal.toLocaleString()}</div>
                             </div>
                             <div>
                                 <div style="color: #666;">Rate</div>
@@ -2089,12 +2857,213 @@
             hideDeleteModal();
         }
         
-        // Close modal when clicking outside of it
+        // Close modals when clicking outside
         window.onclick = function(event) {
-            const modal = document.getElementById('deleteModal');
-            if (event.target === modal) {
+            const deleteModal = document.getElementById('deleteModal');
+            const editModal = document.getElementById('editInvestmentModal');
+
+            if (event.target === deleteModal) {
                 hideDeleteModal();
             }
+
+            if (event.target === editModal) {
+                hideEditInvestmentModal();
+            }
+        }
+        
+        // Rate Scenario Examples Functions
+        function showScenarioExamples() {
+            const companies = loadCompanies();
+            
+            if (companies.length === 0) {
+                $('#scenarioTablesContainer').html('<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><br>Please add companies first to see scenario examples</div>');
+                $('#scenarioExamples').slideDown();
+                return;
+            }
+            
+            // Find a company with extra rates for examples
+            const company = companies.find(c => c.extraRates && c.extraRates.length > 0) || companies[0];
+            
+            if (!company) {
+                $('#scenarioTablesContainer').html('<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><br>No companies available for scenarios</div>');
+                $('#scenarioExamples').slideDown();
+                return;
+            }
+            
+            // Generate three different scenarios
+            const scenarios = [
+                {
+                    title: 'Scenario 1: Full Rate Optimization ($100,000)',
+                    description: 'All rates available and limits met',
+                    total: 100000,
+                    complianceFlags: getAllRequirementFlags(company)
+                },
+                {
+                    title: 'Scenario 2: Partial Rate Access ($100,000)', 
+                    description: 'Only some higher rates available due to compliance',
+                    total: 100000,
+                    complianceFlags: getPartialRequirementFlags(company)
+                },
+                {
+                    title: 'Scenario 3: Small Investment ($10,000)',
+                    description: 'Lower amount utilizing highest available rates',
+                    total: 10000,
+                    complianceFlags: getAllRequirementFlags(company)
+                }
+            ];
+            
+            let html = '';
+            
+            scenarios.forEach((scenario, index) => {
+                const distribution = calculateOptimalRateDistribution(company, scenario.total, scenario.complianceFlags, 0);
+                html += generateScenarioTable(scenario, distribution, company);
+            });
+            
+            $('#scenarioTablesContainer').html(html);
+            $('#scenarioExamples').slideDown();
+        }
+        
+        function hideScenarioExamples() {
+            $('#scenarioExamples').slideUp();
+        }
+        
+        function getAllRequirementFlags(company) {
+            const flags = {};
+            if (company.extraRates) {
+                company.extraRates.forEach((rate, index) => {
+                    if (rate.requirement) {
+                        flags[`requirement-0-${index}`] = true;
+                    }
+                });
+            }
+            return flags;
+        }
+        
+        function getPartialRequirementFlags(company) {
+            const flags = {};
+            if (company.extraRates && company.extraRates.length > 0) {
+                // Only enable the second highest rate if multiple rates exist
+                const sortedRates = company.extraRates
+                    .map((rate, index) => ({...rate, originalIndex: index}))
+                    .filter(rate => rate.requirement)
+                    .sort((a, b) => b.rate - a.rate);
+                
+                if (sortedRates.length > 1) {
+                    flags[`requirement-0-${sortedRates[1].originalIndex}`] = true;
+                }
+            }
+            return flags;
+        }
+        
+        function generateScenarioTable(scenario, distribution, company) {
+            let totalYearly = 0;
+            let rowsHtml = '';
+            
+            // Create table rows for each rate tier
+            const rateTiers = [];
+            
+            // Add extra rates to tiers
+            if (company.extraRates) {
+                company.extraRates.forEach((rate, index) => {
+                    const distributionItem = distribution.find(d => d.type === 'extra' && d.originalIndex === index);
+                    const available = scenario.complianceFlags[`requirement-0-${index}`] ? 1 : 0;
+                    const amount = distributionItem ? distributionItem.amount : 0;
+                    const yearly = amount * (rate.rate / 100);
+                    
+                    rateTiers.push({
+                        name: `Rate ${index + 1}`,
+                        rate: rate.rate,
+                        limit: rate.limit || 'No Limit',
+                        available: available,
+                        amount: amount,
+                        yearly: yearly,
+                        requirement: rate.requirement
+                    });
+                    
+                    totalYearly += yearly;
+                });
+            }
+            
+            // Add base rate
+            const baseDistribution = distribution.find(d => d.type === 'base');
+            const baseAmount = baseDistribution ? baseDistribution.amount : 0;
+            const baseYearly = baseAmount * (company.rate / 100);
+            
+            rateTiers.push({
+                name: 'Rate Base',
+                rate: company.rate,
+                limit: 'No Limit',
+                available: baseAmount > 0 ? 1 : 0,
+                amount: baseAmount,
+                yearly: baseYearly,
+                requirement: null
+            });
+            
+            totalYearly += baseYearly;
+            
+            // Generate table rows
+            rateTiers.forEach(tier => {
+                const monthly = tier.yearly / 12;
+                const daily = tier.yearly / 365;
+                
+                rowsHtml += `
+                    <tr>
+                        <td style="font-weight: bold;">${tier.name}</td>
+                        <td>${tier.rate}%</td>
+                        <td>${typeof tier.limit === 'number' ? '$' + tier.limit.toLocaleString() : tier.limit}</td>
+                        <td style="text-align: center;">${tier.available}</td>
+                        <td>$${tier.amount.toLocaleString()}</td>
+                        <td style="color: #28a745;">$${tier.yearly.toFixed(2)}</td>
+                        <td style="color: #28a745;">$${(tier.yearly / 12).toFixed(2)}</td>
+                        <td style="color: #28a745;">$${(tier.yearly / 365).toFixed(2)}</td>
+                        ${tier.requirement ? `<td style="font-size: 12px; color: #666;">${tier.requirement}</td>` : '<td>-</td>'}
+                    </tr>
+                `;
+            });
+            
+            const totalMonthly = totalYearly / 12;
+            const totalDaily = totalYearly / 365;
+            
+            return `
+                <div class="scenario-table-container" style="margin-bottom: 30px;">
+                    <div class="scenario-header">
+                        <h5>${scenario.title}</h5>
+                        <p style="color: #666; margin: 5px 0;">${scenario.description}</p>
+                        <p style="color: #007bff; font-weight: bold;">Company: ${company.name}</p>
+                    </div>
+                    
+                    <div class="scenario-table-wrapper">
+                        <table class="scenario-table">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2">Rate</th>
+                                    <th rowspan="2">%</th>
+                                    <th rowspan="2">Limit</th>
+                                    <th rowspan="2">Available</th>
+                                    <th rowspan="2">Amount</th>
+                                    <th colspan="3">Returns</th>
+                                    <th rowspan="2">Requirement</th>
+                                </tr>
+                                <tr>
+                                    <th>Yearly</th>
+                                    <th>Monthly</th>
+                                    <th>Daily</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rowsHtml}
+                                <tr class="total-row">
+                                    <td colspan="5" style="text-align: right; font-weight: bold;">TOTAL:</td>
+                                    <td style="color: #007bff; font-weight: bold;">$${totalYearly.toFixed(2)}</td>
+                                    <td style="color: #007bff; font-weight: bold;">$${totalMonthly.toFixed(2)}</td>
+                                    <td style="color: #007bff; font-weight: bold;">$${totalDaily.toFixed(2)}</td>
+                                    <td>-</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
         }
         
         // Make functions available globally
@@ -2123,7 +3092,64 @@
         window.showDeleteModal = showDeleteModal;
         window.hideDeleteModal = hideDeleteModal;
         window.confirmDelete = confirmDelete;
+        window.moveInvestmentsForwardOneDay = moveInvestmentsForwardOneDay;
+        window.quickEditInvestment = quickEditInvestment;
+        window.showEditInvestmentModal = showEditInvestmentModal;
+        window.hideEditInvestmentModal = hideEditInvestmentModal;
+        window.saveEditInvestmentModal = saveEditInvestmentModal;
+        window.toggleEditModalRequirements = toggleEditModalRequirements;
+        window.simulateTransfer = simulateTransfer;
+        window.analyzeBestScenario = analyzeBestScenario;
+        window.resetProjectionSimulation = resetProjectionSimulation;
+
     </script>
+
+    <!-- Edit Investment Modal -->
+    <div id="editInvestmentModal" class="edit-investment-modal">
+        <div class="edit-investment-modal-content">
+            <h3>
+                <i class="fas fa-pen-to-square"></i>
+                Edit Investment
+            </h3>
+
+            <p class="edit-investment-modal-company">
+                Company: <strong id="editInvestmentCompanyName">-</strong>
+            </p>
+
+            <div class="edit-investment-modal-grid">
+                <div>
+                    <label for="editInvestmentAmountModal"><i class="fas fa-dollar-sign"></i> Amount</label>
+                    <input type="number" id="editInvestmentAmountModal" step="0.01" min="0.01">
+                </div>
+                <div>
+                    <label for="editInvestmentDateModal"><i class="fas fa-calendar"></i> Date</label>
+                    <input type="date" id="editInvestmentDateModal">
+                </div>
+            </div>
+
+            <div class="edit-investment-modal-best-rates">
+                <label for="editUseBestRates">
+                    <input type="checkbox" id="editUseBestRates" onchange="toggleEditModalRequirements()">
+                    Activate Best Rates (if available)
+                </label>
+                <small id="editBestRatesHelp"></small>
+            </div>
+
+            <div id="editModalRequirementsSection" class="edit-investment-modal-requirements" style="display: none;">
+                <h4><i class="fas fa-sliders"></i> Requirement Compliance</h4>
+                <div id="editModalRequirements"></div>
+            </div>
+
+            <div class="edit-investment-modal-buttons">
+                <button class="delete-modal-btn cancel" onclick="hideEditInvestmentModal()">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="delete-modal-btn confirm" onclick="saveEditInvestmentModal()">
+                    <i class="fas fa-save"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
     
     <!-- Delete Confirmation Modal -->
     <div id="deleteModal" class="delete-modal">
